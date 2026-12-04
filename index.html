@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bland-Altman Method Agreement Toolkit</title>
+  <style>
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --ink-primary: #0F172A;
+      --ink-secondary: #334155;
+      --ink-muted: #64748B;
+      --border-hairline: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --cobalt: #1D4ED8;
+      --cobalt-hover: #1E40AF;
+      --cobalt-soft: #EFF6FF;
+      --teal: #0F766E;
+      --teal-soft: #F0FDFA;
+      --crimson: #B91C1C;
+      --crimson-soft: #FEF2F2;
+      --amber-bg: #FFFBEB;
+      --amber-border: #D97706;
+      --amber-ink: #78350F;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+      font-family: var(--font-sans);
+      color: var(--ink-primary);
+      background-color: var(--bg-canvas);
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-block-start: 0.5rem;
+      inset-inline-start: 0.5rem;
+      z-index: 100;
+      padding: 0.5rem 0.875rem;
+      background: var(--ink-primary);
+      color: #FFFFFF;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+
+    .skip-link:not(:focus) {
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+
+    header.site-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 1.25rem 1.5rem;
+    }
+
+    .header-inner,
+    main.page-main,
+    footer.site-footer {
+      width: 100%;
+      max-width: 1240px;
+      margin-inline: auto;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .brand-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .header-subtitle {
+      margin: 0;
+      font-size: 0.925rem;
+      color: var(--ink-secondary);
+      max-width: 64ch;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.75rem;
+      border: 1px solid #99F6E4;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .privacy-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+      flex-shrink: 0;
+    }
+
+    main.page-main {
+      flex: 1;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      padding: 1.25rem 1.5rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink-primary);
+    }
+
+    .card-subtitle {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    /* Input form */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .field-hint {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      color: var(--ink-primary);
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.75rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea.data-input {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      min-height: 170px;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus-visible,
+    textarea:focus-visible,
+    input[type="file"]:focus-visible,
+    button:focus-visible,
+    input[type="checkbox"]:focus-visible,
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+
+    /* Post-interaction validation using :user-invalid with fallback */
+    :is(input[type="text"], textarea):is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--crimson);
+      background-color: var(--crimson-soft);
+    }
+
+    .error-msg {
+      display: none;
+      margin-top: 0.25rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--crimson);
+    }
+
+    :is(input[type="text"], textarea):is(:user-invalid, .user-invalid-fallback) ~ .error-msg {
+      display: block;
+    }
+
+    .input-footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .upload-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    input[type="file"] {
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      max-width: 100%;
+    }
+
+    input[type="file"]::file-selector-button {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.4rem 0.75rem;
+      margin-right: 0.65rem;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background: #E2E8F0;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 1rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--cobalt);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--cobalt-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-demo {
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+      border-color: #F59E0B;
+    }
+
+    .btn-demo:hover {
+      background: #FEF3C7;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      border-color: var(--border-hairline);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1.5rem;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.1rem;
+      color: var(--ink-primary);
+    }
+
+    .empty-state p {
+      margin: 0 auto 1rem;
+      max-width: 58ch;
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+
+    .empty-code-sample {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 0.45rem 0.85rem;
+      text-align: left;
+    }
+
+    /* Data source banners */
+    .banner {
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.2rem;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .banner-synthetic {
+      background: var(--amber-bg);
+      border: 2px solid var(--amber-border);
+      color: var(--amber-ink);
+    }
+
+    .banner-local {
+      background: var(--teal-soft);
+      border: 1px solid #99F6E4;
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    .banner-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .banner-synthetic .banner-badge {
+      background: #F59E0B;
+      color: #FFFFFF;
+    }
+
+    .banner-local .banner-badge {
+      background: var(--teal);
+      color: #FFFFFF;
+    }
+
+    .results-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .results-section[hidden],
+    .empty-state[hidden],
+    .banner[hidden] {
+      display: none;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.1rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .kpi-value.accent-teal {
+      color: var(--teal);
+    }
+
+    .kpi-value.accent-crimson {
+      color: var(--crimson);
+    }
+
+    .kpi-value.accent-cobalt {
+      color: var(--cobalt);
+    }
+
+    .kpi-meta {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Charts grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      accent-color: var(--cobalt);
+      width: 1rem;
+      height: 1rem;
+      cursor: pointer;
+    }
+
+    .chart-stage {
+      position: relative;
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .chart-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.95);
+      color: #F8FAFC;
+      padding: 0.5rem 0.65rem;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+
+    .chart-tooltip[data-visible="true"] {
+      opacity: 1;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.25rem;
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-swatch {
+      width: 18px;
+      height: 3px;
+      display: inline-block;
+      border-radius: 2px;
+    }
+
+    .legend-swatch.bias {
+      background: var(--teal);
+    }
+
+    .legend-swatch.loa {
+      border-top: 2px dashed var(--crimson);
+      height: 0;
+    }
+
+    .legend-swatch.ci-band {
+      height: 10px;
+      background: rgba(15, 118, 110, 0.18);
+      border: 1px solid rgba(15, 118, 110, 0.35);
+    }
+
+    .legend-swatch.prop-line {
+      border-top: 2px dotted var(--cobalt);
+      height: 0;
+    }
+
+    .legend-swatch.outside-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--crimson);
+      transform: rotate(45deg);
+      border-radius: 1px;
+    }
+
+    .legend-swatch.identity-line {
+      border-top: 2px dashed #64748B;
+      height: 0;
+    }
+
+    .chart-footnote {
+      margin: 0.65rem 0 0;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    /* Export bar */
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.9rem 1.25rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+    }
+
+    .export-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    /* Interpretation box */
+    .interpretation-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .interpretation-item {
+      padding: 0.75rem 0.95rem;
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--cobalt);
+      background: var(--bg-subtle);
+      font-size: 0.9rem;
+      color: var(--ink-primary);
+    }
+
+    .interpretation-item.tone-teal {
+      border-left-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .interpretation-item.tone-amber {
+      border-left-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+    }
+
+    .interpretation-item.tone-crimson {
+      border-left-color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    .interpretation-item strong {
+      font-weight: 700;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Responsive Accessible Data Tables (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(520px, 72vh);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      container-type: inline-size;
+      background: #FFFFFF;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+
+    table.data-table caption {
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 0.6rem 0.9rem;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    table.data-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    table.data-table thead th {
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    table.data-table tbody th,
+    table.data-table tbody td {
+      padding: 0.6rem 0.9rem;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
+    }
+
+    table.data-table tbody tr:last-child th,
+    table.data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: #FFFFFF;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    table.data-table tbody tr:hover th,
+    table.data-table tbody tr:hover td {
+      background: #F8FAFC;
+    }
+
+    table.data-table .num-cell {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    table.data-table thead th.num-col {
+      text-align: right;
+    }
+
+    .status-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-within {
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid #99F6E4;
+    }
+
+    .status-outside {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid #FECACA;
+    }
+
+    /* Stacked card layout when table container is narrow */
+    #summary-table {
+      --label-1: "Statistic";
+      --label-2: "Estimate";
+      --label-3: "95% CI / Detail";
+      --label-4: "Interpretation Note";
+    }
+
+    #pairs-table {
+      --label-1: "Pair";
+      --label-2: "Method A";
+      --label-3: "Method B";
+      --label-4: "Mean";
+      --label-5: "Diff (A - B)";
+      --label-6: "LoA Status";
+    }
+
+    @container (width < 600px) {
+      table.data-table,
+      table.data-table thead,
+      table.data-table tbody,
+      table.data-table tr,
+      table.data-table th,
+      table.data-table td {
+        display: block;
+      }
+
+      table.data-table thead {
+        display: none;
+      }
+
+      table.data-table tbody {
+        padding: 0.65rem;
+      }
+
+      table.data-table tbody tr {
+        margin-block-end: 0.85rem;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        background: #FFFFFF;
+      }
+
+      table.data-table tbody tr:last-child {
+        margin-block-end: 0;
+      }
+
+      table.data-table tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        inset-inline-start: auto;
+        z-index: 2;
+        background: var(--bg-subtle);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      table.data-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        text-align: right;
+      }
+
+      table.data-table tbody td::before {
+        font-family: var(--font-sans);
+        font-weight: 600;
+        font-size: 0.78rem;
+        color: var(--ink-muted);
+        text-align: left;
+      }
+
+      table.data-table tbody td:nth-child(2)::before {
+        content: var(--label-2) ": ";
+      }
+
+      table.data-table tbody td:nth-child(3)::before {
+        content: var(--label-3) ": ";
+      }
+
+      table.data-table tbody td:nth-child(4)::before {
+        content: var(--label-4) ": ";
+      }
+
+      table.data-table tbody td:nth-child(5)::before {
+        content: var(--label-5) ": ";
+      }
+
+      table.data-table tbody td:nth-child(6)::before {
+        content: var(--label-6) ": ";
+      }
+    }
+
+    footer.site-footer {
+      padding: 1.25rem 1.5rem 2rem;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+    }
+
+    .svg-point {
+      cursor: pointer;
+    }
+
+    .svg-point:focus-visible {
+      outline: none;
+      stroke: var(--ink-primary);
+      stroke-width: 2.5;
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <span class="brand-eyebrow">Precision Method Agreement Instrument</span>
+        <h1>Bland-Altman Method Agreement Toolkit</h1>
+        <p class="header-subtitle">
+          Evaluate bias, 95% Limits of Agreement with exact confidence intervals, proportional bias,
+          typical error, and intraclass correlation for paired quantitative measurements.
+        </p>
+      </div>
+      <div class="privacy-pill" aria-label="Privacy guarantee">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <span>100% local in-browser computation: nothing leaves your device</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <section class="card" aria-labelledby="input-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="input-heading" class="card-title">Paired Measurement Input</h2>
+          <p class="card-subtitle">
+            Paste two-column paired numeric data (comma, tab, semicolon, or space separated) or upload a local CSV/TXT file.
+          </p>
+        </div>
+      </div>
+
+      <form id="analysis-form">
+        <div class="meta-grid">
+          <div class="field">
+            <label for="method-a-input">Method A Label</label>
+            <input
+              type="text"
+              id="method-a-input"
+              name="methodA"
+              value="Method A"
+              maxlength="60"
+              autocomplete="off"
+            >
+          </div>
+          <div class="field">
+            <label for="method-b-input">Method B Label</label>
+            <input
+              type="text"
+              id="method-b-input"
+              name="methodB"
+              value="Method B"
+              maxlength="60"
+              autocomplete="off"
+            >
+          </div>
+          <div class="field">
+            <label for="unit-input">Measurement Unit (optional)</label>
+            <input
+              type="text"
+              id="unit-input"
+              name="unit"
+              placeholder="e.g. units, mm, s"
+              maxlength="24"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pairs-textarea">Paired Measurements (Method A, Method B)</label>
+          <span id="pairs-hint" class="field-hint">
+            One pair per line (minimum 3 pairs). Differences are computed as Method A minus Method B. Optional single header row is detected automatically.
+          </span>
+          <textarea
+            id="pairs-textarea"
+            name="pairs"
+            class="data-input"
+            required
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="pairs-hint"
+            data-error="pairs-error"
+            placeholder="Paste paired numbers here, for example:&#10;Method A, Method B&#10;48.2, 46.9&#10;53.7, 52.1&#10;61.4, 59.8"
+          ></textarea>
+          <div id="pairs-error" class="error-msg">
+            <span>Error:</span>
+            <span id="pairs-error-text">Please enter at least 3 paired numeric measurements before analysing.</span>
+          </div>
+        </div>
+
+        <div class="input-footer-row">
+          <div class="upload-group">
+            <label for="csv-file-input" class="visually-hidden">Upload CSV or text file</label>
+            <input type="file" id="csv-file-input" accept=".csv,.txt,text/csv,text/plain">
+          </div>
+
+          <div class="button-row">
+            <button type="submit" id="analyse-btn" class="btn-primary">Analyse data</button>
+            <button type="button" id="demo-btn" class="btn-demo">Generate random synthetic demo</button>
+            <button type="button" id="clear-btn" class="btn-ghost">Clear</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section id="empty-state" class="empty-state" aria-labelledby="empty-heading">
+      <h2 id="empty-heading">Ready for your paired measurements</h2>
+      <p>
+        This workspace starts blank with zero pre-loaded data. Paste two columns of paired measurements
+        above, upload a local CSV/TXT file, or click <strong>Generate random synthetic demo</strong>
+        to inspect the plots and statistics using freshly randomised numbers.
+      </p>
+      <div class="empty-code-sample" aria-label="Example paired input format">
+        Method A, Method B<br>
+        42.5, 41.2<br>
+        58.1, 56.9<br>
+        63.4, 62.0
+      </div>
+    </section>
+
+    <div id="synthetic-banner" class="banner banner-synthetic" role="note" hidden>
+      <span class="banner-badge">Synthetic Demo</span>
+      <div>
+        <strong>Random synthetic data generated in your browser for demonstration only (not real collected data).</strong>
+        Click Clear and paste or upload your own paired measurements for an accurate breakdown.
+      </div>
+    </div>
+
+    <div id="local-banner" class="banner banner-local" role="note" hidden>
+      <span class="banner-badge">Local Data</span>
+      <div>
+        Your local measurements: computed in-browser, nothing uploaded.
+      </div>
+    </div>
+
+    <div id="results-section" class="results-section" hidden>
+      <section aria-label="Headline agreement metrics">
+        <div class="kpi-grid" id="kpi-grid"></div>
+      </section>
+
+      <section class="export-bar" aria-label="Export results">
+        <span class="export-label">Export Publication Figures &amp; Tables</span>
+        <div class="button-row">
+          <button type="button" id="export-svg-btn" class="btn-secondary">Download Bland-Altman SVG</button>
+          <button type="button" id="export-png-btn" class="btn-secondary">Download Bland-Altman PNG (2x)</button>
+          <button type="button" id="export-csv-btn" class="btn-secondary">Download Summary CSV</button>
+          <button type="button" id="export-json-btn" class="btn-secondary">Download JSON</button>
+        </div>
+      </section>
+
+      <div class="charts-grid">
+        <section class="card" aria-labelledby="ba-plot-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="ba-plot-heading" class="card-title">Bland-Altman Agreement Plot</h2>
+              <p class="card-subtitle">Mean of methods vs Difference (Method A minus Method B) with 95% LoA and 95% CI bands</p>
+            </div>
+          </div>
+
+          <div class="chart-controls">
+            <label class="checkbox-label" for="toggle-prop-line">
+              <input type="checkbox" id="toggle-prop-line">
+              <span>Show proportional-bias trend line</span>
+            </label>
+            <span id="prop-inline-summary" class="field-hint mono"></span>
+          </div>
+
+          <div class="chart-stage" id="ba-chart-stage">
+            <svg id="ba-svg" viewBox="0 0 680 430" role="img" aria-labelledby="ba-svg-title ba-svg-desc"></svg>
+            <div id="ba-tooltip" class="chart-tooltip" role="status" aria-hidden="true"></div>
+          </div>
+
+          <div class="chart-legend" aria-label="Bland-Altman plot legend">
+            <span class="legend-item"><span class="legend-swatch bias"></span>Mean Bias</span>
+            <span class="legend-item"><span class="legend-swatch loa"></span>95% Limits of Agreement (+/- 1.96 SD)</span>
+            <span class="legend-item"><span class="legend-swatch ci-band"></span>95% Confidence Bands</span>
+            <span class="legend-item"><span class="legend-swatch outside-dot"></span>Outside 95% LoA</span>
+            <span class="legend-item"><span class="legend-swatch prop-line"></span>OLS Proportional Trend</span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="scatter-plot-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="scatter-plot-heading" class="card-title">Identity Scatter Plot (y = x)</h2>
+              <p class="card-subtitle">Direct paired comparison showing why linear correlation does not equal agreement</p>
+            </div>
+          </div>
+
+          <div class="chart-stage" id="scatter-chart-stage">
+            <svg id="scatter-svg" viewBox="0 0 500 430" role="img" aria-labelledby="scatter-svg-title scatter-svg-desc"></svg>
+            <div id="scatter-tooltip" class="chart-tooltip" role="status" aria-hidden="true"></div>
+          </div>
+
+          <div class="chart-legend" aria-label="Identity scatter plot legend">
+            <span class="legend-item"><span class="legend-swatch identity-line"></span>Line of Equality (y = x)</span>
+            <span class="legend-item"><span class="legend-swatch outside-dot"></span>Outside 95% LoA</span>
+          </div>
+          <p id="scatter-footnote" class="chart-footnote"></p>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="interpretation-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="interpretation-heading" class="card-title">Plain-English Interpretation</h2>
+            <p class="card-subtitle">Structured summary of systematic bias, spread of disagreement, trend, and reliability</p>
+          </div>
+        </div>
+        <ul id="interpretation-list" class="interpretation-list"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="summary-table-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="summary-table-heading" class="card-title">Full Statistical Summary</h2>
+            <p class="card-subtitle">Exact Bland &amp; Altman (1999) LoA confidence intervals, paired tests, reliability, and diagnostics</p>
+          </div>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="summary-table-caption" class="table-wrapper">
+          <table id="summary-table" class="data-table">
+            <caption id="summary-table-caption">Bland-Altman method agreement statistical summary</caption>
+            <thead>
+              <tr>
+                <th scope="col">Statistic</th>
+                <th scope="col" class="num-col">Estimate</th>
+                <th scope="col">95% CI / Detail</th>
+                <th scope="col">Note</th>
+              </tr>
+            </thead>
+            <tbody id="summary-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="pairs-table-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="pairs-table-heading" class="card-title">Paired Observations Breakdown</h2>
+            <p class="card-subtitle">Individual measurements, pair mean, signed difference (A minus B), and 95% LoA status</p>
+          </div>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="pairs-table-caption" class="table-wrapper">
+          <table id="pairs-table" class="data-table">
+            <caption id="pairs-table-caption">Row-level paired observations and Bland-Altman differences</caption>
+            <thead>
+              <tr>
+                <th scope="col">Pair</th>
+                <th scope="col" class="num-col" id="th-method-a">Method A</th>
+                <th scope="col" class="num-col" id="th-method-b">Method B</th>
+                <th scope="col" class="num-col">Mean</th>
+                <th scope="col" class="num-col">Diff (A - B)</th>
+                <th scope="col">LoA Status</th>
+              </tr>
+            </thead>
+            <tbody id="pairs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>Offline-first statistical instrument: all calculations run locally in your browser with zero external requests.</span>
+    <span>Differences defined as Method A minus Method B; 95% LoA uses +/- 1.96 SD with exact Bland &amp; Altman (1999) standard errors.</span>
+  </footer>
+
+  <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="stats-engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const Engine = window.BlandAltmanEngine;
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const state = {
+        result: null,
+        isSynthetic: false,
+        showProportionalLine: false
+      };
+
+      /* DOM references */
+      const form = document.getElementById('analysis-form');
+      const methodAInput = document.getElementById('method-a-input');
+      const methodBInput = document.getElementById('method-b-input');
+      const unitInput = document.getElementById('unit-input');
+      const pairsTextarea = document.getElementById('pairs-textarea');
+      const pairsErrorText = document.getElementById('pairs-error-text');
+      const fileInput = document.getElementById('csv-file-input');
+      const demoBtn = document.getElementById('demo-btn');
+      const clearBtn = document.getElementById('clear-btn');
+      const emptyState = document.getElementById('empty-state');
+      const syntheticBanner = document.getElementById('synthetic-banner');
+      const localBanner = document.getElementById('local-banner');
+      const resultsSection = document.getElementById('results-section');
+      const kpiGrid = document.getElementById('kpi-grid');
+      const togglePropLine = document.getElementById('toggle-prop-line');
+      const propInlineSummary = document.getElementById('prop-inline-summary');
+      const baSvg = document.getElementById('ba-svg');
+      const baTooltip = document.getElementById('ba-tooltip');
+      const baStage = document.getElementById('ba-chart-stage');
+      const scatterSvg = document.getElementById('scatter-svg');
+      const scatterTooltip = document.getElementById('scatter-tooltip');
+      const scatterStage = document.getElementById('scatter-chart-stage');
+      const scatterFootnote = document.getElementById('scatter-footnote');
+      const interpretationList = document.getElementById('interpretation-list');
+      const summaryTbody = document.getElementById('summary-tbody');
+      const pairsTable = document.getElementById('pairs-table');
+      const pairsTbody = document.getElementById('pairs-tbody');
+      const thMethodA = document.getElementById('th-method-a');
+      const thMethodB = document.getElementById('th-method-b');
+      const exportSvgBtn = document.getElementById('export-svg-btn');
+      const exportPngBtn = document.getElementById('export-png-btn');
+      const exportCsvBtn = document.getElementById('export-csv-btn');
+      const exportJsonBtn = document.getElementById('export-json-btn');
+      const liveStatus = document.getElementById('live-status');
+
+      /* Accessible live-region announcer */
+      let liveTimer = null;
+      function announce(message, delayMs = 80) {
+        clearTimeout(liveTimer);
+        liveStatus.textContent = '';
+        liveTimer = setTimeout(function () {
+          liveStatus.textContent = message;
+        }, delayMs);
+      }
+
+      /* Modern Web Guidance: sync aria-invalid and aria-describedby with :user-invalid */
+      const supportsUserInvalid = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('selector(:user-invalid)');
+      const dirtyFields = new WeakMap();
+      const flaggedFields = new WeakSet();
+      const announcedFields = new WeakSet();
+
+      function linkError(el, shown) {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '')
+          .split(/\s+/)
+          .filter(function (id) {
+            return id && id !== errorId;
+          });
+        if (shown) ids.push(errorId);
+        if (ids.length) {
+          el.setAttribute('aria-describedby', ids.join(' '));
+        } else {
+          el.removeAttribute('aria-describedby');
+        }
+      }
+
+      function isFieldUserInvalid(el) {
+        if (el.classList.contains('user-invalid-fallback')) return true;
+        if (supportsUserInvalid) {
+          try {
+            return el.matches(':user-invalid');
+          } catch (_e) {
+            return false;
+          }
+        }
+        const meta = dirtyFields.get(el);
+        return Boolean(meta && meta.hasBlurred && !el.validity.valid);
+      }
+
+      function syncAria(el, shouldAnnounce) {
+        if (!el || !el.matches || !el.matches('input, select, textarea')) return;
+        const invalid = isFieldUserInvalid(el);
+        if (invalid) {
+          el.setAttribute('aria-invalid', 'true');
+          linkError(el, true);
+          flaggedFields.add(el);
+          if (shouldAnnounce && !announcedFields.has(el)) {
+            const errNode = el.dataset.error ? document.getElementById(el.dataset.error) : null;
+            if (errNode) {
+              announce(errNode.textContent.replace(/\s+/g, ' ').trim(), 400);
+            }
+            announcedFields.add(el);
+          }
+        } else if (flaggedFields.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+          el.setAttribute('aria-invalid', 'false');
+          linkError(el, false);
+          flaggedFields.delete(el);
+          announcedFields.delete(el);
+        }
+      }
+
+      form.querySelectorAll('input, textarea').forEach(function (el) {
+        el.setAttribute('aria-invalid', 'false');
+      });
+
+      form.addEventListener(
+        'blur',
+        function (event) {
+          const el = event.target;
+          if (!el.matches || !el.matches('input, textarea')) return;
+          const meta = dirtyFields.get(el) || { hasInteracted: false, hasBlurred: false };
+          meta.hasBlurred = true;
+          dirtyFields.set(el, meta);
+          if (!supportsUserInvalid && meta.hasInteracted) {
+            el.classList.toggle('user-invalid-fallback', !el.validity.valid);
+          }
+          syncAria(el, true);
+        },
+        true
+      );
+
+      form.addEventListener('input', function (event) {
+        const el = event.target;
+        if (!el.matches || !el.matches('input, textarea')) return;
+        const meta = dirtyFields.get(el) || { hasInteracted: false, hasBlurred: false };
+        meta.hasInteracted = true;
+        dirtyFields.set(el, meta);
+
+        if (el === pairsTextarea) {
+          pairsTextarea.setCustomValidity('');
+          pairsTextarea.classList.remove('user-invalid-fallback');
+          pairsErrorText.textContent = 'Please enter at least 3 paired numeric measurements before analysing.';
+          /* Keep syntheticBanner synced with currently displayed results until user re-analyses */
+          state.isSynthetic = false;
+        }
+
+        if (!supportsUserInvalid && meta.hasBlurred) {
+          el.classList.toggle('user-invalid-fallback', !el.validity.valid);
+        }
+        syncAria(el, false);
+      });
+
+      form.addEventListener(
+        'invalid',
+        function (event) {
+          event.preventDefault();
+          const el = event.target;
+          el.classList.add('user-invalid-fallback');
+          announcedFields.add(el);
+          syncAria(el, false);
+        },
+        true
+      );
+
+      /* Formatting helpers */
+      function fmt(val, decimals = 3) {
+        if (val === null || val === undefined || Number.isNaN(val)) return 'N/A';
+        if (!Number.isFinite(val)) return val > 0 ? 'Inf' : '-Inf';
+        return val.toFixed(decimals);
+      }
+
+      function fmtSigned(val, decimals = 3) {
+        if (val === null || val === undefined || Number.isNaN(val)) return 'N/A';
+        if (!Number.isFinite(val)) return val > 0 ? '+Inf' : '-Inf';
+        const prefix = val > 0 ? '+' : '';
+        return prefix + val.toFixed(decimals);
+      }
+
+      function fmtWithUnit(val, unit, decimals = 3, signed = false) {
+        const base = signed ? fmtSigned(val, decimals) : fmt(val, decimals);
+        if (base === 'N/A') return base;
+        return unit ? `${base} ${unit}` : base;
+      }
+
+      function fmtTick(val) {
+        if (Math.abs(val) < 1e-10) return '0';
+        const abs = Math.abs(val);
+        if (abs >= 10000 || (abs > 0 && abs < 0.001)) {
+          return val.toExponential(1);
+        }
+        return Number(val.toPrecision(6)).toString();
+      }
+
+      /* Axis tick helper */
+      function niceTicks(minVal, maxVal, targetCount = 6) {
+        let low = minVal;
+        let high = maxVal;
+        if (!Number.isFinite(low) || !Number.isFinite(high)) {
+          low = -1;
+          high = 1;
+        }
+        if (low === high) {
+          const pad = Math.abs(low) > 0 ? Math.abs(low) * 0.1 : 1;
+          low -= pad;
+          high += pad;
+        }
+        const span = high - low;
+        const roughStep = span / Math.max(2, targetCount - 1);
+        const mag = Math.pow(10, Math.floor(Math.log10(roughStep)));
+        const residual = roughStep / mag;
+        let niceStep;
+        if (residual <= 1.5) niceStep = 1 * mag;
+        else if (residual <= 3) niceStep = 2 * mag;
+        else if (residual <= 7) niceStep = 5 * mag;
+        else niceStep = 10 * mag;
+
+        const niceMin = Math.floor(low / niceStep) * niceStep;
+        const niceMax = Math.ceil(high / niceStep) * niceStep;
+        const ticks = [];
+        const maxTicks = 20;
+        for (let v = niceMin; v <= niceMax + niceStep * 0.25 && ticks.length < maxTicks; v += niceStep) {
+          ticks.push(Math.abs(v) < niceStep * 1e-9 ? 0 : Number(v.toPrecision(10)));
+        }
+        return { min: niceMin, max: niceMax, ticks };
+      }
+
+      /* Prevent label collisions on right-hand reference callouts */
+      function resolveLabelPositions(items, minY, maxY, minGap) {
+        const sorted = items
+          .map(function (item, idx) {
+            return { idx, y: Math.min(maxY, Math.max(minY, item.y)) };
+          })
+          .sort(function (a, b) {
+            return a.y - b.y;
+          });
+
+        for (let i = 1; i < sorted.length; i += 1) {
+          if (sorted[i].y - sorted[i - 1].y < minGap) {
+            sorted[i].y = sorted[i - 1].y + minGap;
+          }
+        }
+        if (sorted.length > 0 && sorted[sorted.length - 1].y > maxY) {
+          sorted[sorted.length - 1].y = maxY;
+          for (let i = sorted.length - 2; i >= 0; i -= 1) {
+            if (sorted[i + 1].y - sorted[i].y < minGap) {
+              sorted[i].y = sorted[i + 1].y - minGap;
+            }
+          }
+        }
+
+        const out = new Array(items.length);
+        sorted.forEach(function (entry) {
+          out[entry.idx] = Math.min(maxY, Math.max(minY, entry.y));
+        });
+        return out;
+      }
+
+      function svgEl(tag, attrs, textContent) {
+        const el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (key) {
+            el.setAttribute(key, String(attrs[key]));
+          });
+        }
+        if (textContent !== undefined) {
+          el.textContent = String(textContent);
+        }
+        return el;
+      }
+
+      /* Tooltip positioning inside chart container */
+      function showTooltip(stageEl, tooltipEl, svgElNode, svgX, svgY, htmlLines) {
+        const rect = svgElNode.getBoundingClientRect();
+        const vb = svgElNode.viewBox.baseVal;
+        const pxX = (svgX / vb.width) * rect.width;
+        const pxY = (svgY / vb.height) * rect.height;
+
+        tooltipEl.innerHTML = '';
+        htmlLines.forEach(function (line, i) {
+          if (i > 0) tooltipEl.appendChild(document.createElement('br'));
+          tooltipEl.appendChild(document.createTextNode(line));
+        });
+
+        tooltipEl.setAttribute('data-visible', 'true');
+        tooltipEl.setAttribute('aria-hidden', 'false');
+
+        const tipW = tooltipEl.offsetWidth || 160;
+        const tipH = tooltipEl.offsetHeight || 72;
+        const stageW = stageEl.clientWidth;
+        const stageH = stageEl.clientHeight;
+
+        let left = pxX + 12;
+        if (left + tipW > stageW - 8) {
+          left = pxX - tipW - 12;
+        }
+        left = Math.max(8, left);
+
+        let top = pxY - tipH / 2;
+        top = Math.max(8, Math.min(stageH - tipH - 8, top));
+
+        tooltipEl.style.left = `${left}px`;
+        tooltipEl.style.top = `${top}px`;
+      }
+
+      function hideTooltip(tooltipEl) {
+        tooltipEl.setAttribute('data-visible', 'false');
+        tooltipEl.setAttribute('aria-hidden', 'true');
+      }
+
+      /* Render Bland-Altman SVG */
+      function renderBlandAltmanPlot(result) {
+        baSvg.innerHTML = '';
+
+        const W = 680;
+        const H = 430;
+        const margin = { top: 28, right: 148, bottom: 58, left: 68 };
+        const plotW = W - margin.left - margin.right;
+        const plotH = H - margin.top - margin.bottom;
+
+        const unitTag = result.unit ? ` (${result.unit})` : '';
+        baSvg.appendChild(svgEl('title', { id: 'ba-svg-title' }, `Bland-Altman plot comparing ${result.methodAName} and ${result.methodBName}`));
+        baSvg.appendChild(
+          svgEl(
+            'desc',
+            { id: 'ba-svg-desc' },
+            `Mean bias ${fmtSigned(result.bias, 3)}, 95% Limits of Agreement from ${fmt(result.lowerLoA, 3)} to ${fmt(result.upperLoA, 3)} across ${result.n} paired measurements.`
+          )
+        );
+
+        /* White canvas background */
+        baSvg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: '#FFFFFF' }));
+
+        const means = result.points.map(function (p) { return p.mean; });
+        const diffs = result.points.map(function (p) { return p.diff; });
+
+        const rawMinX = Math.min.apply(null, means);
+        const rawMaxX = Math.max.apply(null, means);
+        const padX = rawMaxX === rawMinX ? Math.max(1, Math.abs(rawMinX) * 0.1) : (rawMaxX - rawMinX) * 0.08;
+        const xAxis = niceTicks(rawMinX - padX, rawMaxX + padX, 6);
+
+        const yCandidates = diffs.concat([
+          result.upperLoACI[1],
+          result.lowerLoACI[0],
+          result.biasCI[1],
+          result.biasCI[0],
+          0
+        ]);
+        const rawMinY = Math.min.apply(null, yCandidates);
+        const rawMaxY = Math.max.apply(null, yCandidates);
+        const padY = rawMaxY === rawMinY ? 1 : (rawMaxY - rawMinY) * 0.08;
+        const yAxis = niceTicks(rawMinY - padY, rawMaxY + padY, 6);
+
+        const xScale = function (val) {
+          return margin.left + ((val - xAxis.min) / (xAxis.max - xAxis.min)) * plotW;
+        };
+        const yScale = function (val) {
+          return margin.top + plotH - ((val - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
+        };
+
+        /* Clip path for interior plot area */
+        const defs = svgEl('defs');
+        const clip = svgEl('clipPath', { id: 'ba-plot-clip' });
+        clip.appendChild(svgEl('rect', { x: margin.left, y: margin.top, width: plotW, height: plotH }));
+        defs.appendChild(clip);
+        baSvg.appendChild(defs);
+
+        /* Gridlines */
+        const gridGroup = svgEl('g', { stroke: '#E2E8F0', 'stroke-width': 1 });
+        xAxis.ticks.forEach(function (t) {
+          const x = xScale(t);
+          gridGroup.appendChild(svgEl('line', { x1: x, y1: margin.top, x2: x, y2: margin.top + plotH }));
+        });
+        yAxis.ticks.forEach(function (t) {
+          const y = yScale(t);
+          gridGroup.appendChild(svgEl('line', { x1: margin.left, y1: y, x2: margin.left + plotW, y2: y }));
+        });
+        baSvg.appendChild(gridGroup);
+
+        /* Clipped interior geometry */
+        const inner = svgEl('g', { 'clip-path': 'url(#ba-plot-clip)' });
+
+        /* Shaded 95% CI bands */
+        if (result.sdDiff > 0) {
+          const upperBandTop = yScale(result.upperLoACI[1]);
+          const upperBandBot = yScale(result.upperLoACI[0]);
+          inner.appendChild(
+            svgEl('rect', {
+              x: margin.left,
+              y: Math.min(upperBandTop, upperBandBot),
+              width: plotW,
+              height: Math.max(1, Math.abs(upperBandBot - upperBandTop)),
+              fill: '#B91C1C',
+              'fill-opacity': '0.09'
+            })
+          );
+
+          const lowerBandTop = yScale(result.lowerLoACI[1]);
+          const lowerBandBot = yScale(result.lowerLoACI[0]);
+          inner.appendChild(
+            svgEl('rect', {
+              x: margin.left,
+              y: Math.min(lowerBandTop, lowerBandBot),
+              width: plotW,
+              height: Math.max(1, Math.abs(lowerBandBot - lowerBandTop)),
+              fill: '#B91C1C',
+              'fill-opacity': '0.09'
+            })
+          );
+
+          const biasBandTop = yScale(result.biasCI[1]);
+          const biasBandBot = yScale(result.biasCI[0]);
+          inner.appendChild(
+            svgEl('rect', {
+              x: margin.left,
+              y: Math.min(biasBandTop, biasBandBot),
+              width: plotW,
+              height: Math.max(1, Math.abs(biasBandBot - biasBandTop)),
+              fill: '#0F766E',
+              'fill-opacity': '0.13'
+            })
+          );
+        }
+
+        /* Subtle zero reference line */
+        if (0 >= yAxis.min && 0 <= yAxis.max) {
+          const yZero = yScale(0);
+          inner.appendChild(
+            svgEl('line', {
+              x1: margin.left,
+              y1: yZero,
+              x2: margin.left + plotW,
+              y2: yZero,
+              stroke: '#94A3B8',
+              'stroke-width': 1.2,
+              'stroke-dasharray': '2 3'
+            })
+          );
+        }
+
+        /* Upper and Lower LoA dashed crimson lines */
+        const yUpper = yScale(result.upperLoA);
+        const yLower = yScale(result.lowerLoA);
+        const yBias = yScale(result.bias);
+
+        inner.appendChild(
+          svgEl('line', {
+            x1: margin.left,
+            y1: yUpper,
+            x2: margin.left + plotW,
+            y2: yUpper,
+            stroke: '#B91C1C',
+            'stroke-width': 1.8,
+            'stroke-dasharray': '6 4'
+          })
+        );
+        inner.appendChild(
+          svgEl('line', {
+            x1: margin.left,
+            y1: yLower,
+            x2: margin.left + plotW,
+            y2: yLower,
+            stroke: '#B91C1C',
+            'stroke-width': 1.8,
+            'stroke-dasharray': '6 4'
+          })
+        );
+
+        /* Mean Bias solid teal line */
+        inner.appendChild(
+          svgEl('line', {
+            x1: margin.left,
+            y1: yBias,
+            x2: margin.left + plotW,
+            y2: yBias,
+            stroke: '#0F766E',
+            'stroke-width': 2.1
+          })
+        );
+
+        /* Optional proportional bias OLS trend line */
+        if (state.showProportionalLine) {
+          const pb = result.proportionalBias;
+          const x1 = xAxis.min;
+          const x2 = xAxis.max;
+          const y1 = pb.intercept + pb.slope * x1;
+          const y2 = pb.intercept + pb.slope * x2;
+          inner.appendChild(
+            svgEl('line', {
+              x1: xScale(x1),
+              y1: yScale(y1),
+              x2: xScale(x2),
+              y2: yScale(y2),
+              stroke: '#1D4ED8',
+              'stroke-width': 1.8,
+              'stroke-dasharray': '3 3'
+            })
+          );
+        }
+
+        baSvg.appendChild(inner);
+
+        /* Plot frame */
+        baSvg.appendChild(
+          svgEl('rect', {
+            x: margin.left,
+            y: margin.top,
+            width: plotW,
+            height: plotH,
+            fill: 'none',
+            stroke: '#CBD5E1',
+            'stroke-width': 1.2
+          })
+        );
+
+        /* Axes ticks & labels */
+        const axisFont = {
+          'font-family': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          'font-size': '11',
+          fill: '#475569'
+        };
+
+        xAxis.ticks.forEach(function (t) {
+          const x = xScale(t);
+          baSvg.appendChild(svgEl('line', { x1: x, y1: margin.top + plotH, x2: x, y2: margin.top + plotH + 5, stroke: '#94A3B8' }));
+          baSvg.appendChild(svgEl('text', Object.assign({ x: x, y: margin.top + plotH + 19, 'text-anchor': 'middle' }, axisFont), fmtTick(t)));
+        });
+
+        yAxis.ticks.forEach(function (t) {
+          const y = yScale(t);
+          baSvg.appendChild(svgEl('line', { x1: margin.left - 5, y1: y, x2: margin.left, y2: y, stroke: '#94A3B8' }));
+          baSvg.appendChild(svgEl('text', Object.assign({ x: margin.left - 10, y: y + 4, 'text-anchor': 'end' }, axisFont), fmtTick(t)));
+        });
+
+        /* Axis titles */
+        const titleFont = {
+          'font-family': 'ui-sans-serif, system-ui, -apple-system, sans-serif',
+          'font-size': '12',
+          'font-weight': '600',
+          fill: '#0F172A'
+        };
+        baSvg.appendChild(
+          svgEl(
+            'text',
+            Object.assign({ x: margin.left + plotW / 2, y: H - 14, 'text-anchor': 'middle' }, titleFont),
+            `Mean of ${result.methodAName} and ${result.methodBName}${unitTag}`
+          )
+        );
+        baSvg.appendChild(
+          svgEl(
+            'text',
+            Object.assign(
+              {
+                x: 18,
+                y: margin.top + plotH / 2,
+                'text-anchor': 'middle',
+                transform: `rotate(-90 18 ${margin.top + plotH / 2})`
+              },
+              titleFont
+            ),
+            `Difference (${result.methodAName} - ${result.methodBName})${unitTag}`
+          )
+        );
+
+        /* Right-hand reference callouts with collision avoidance */
+        const labelX = margin.left + plotW + 10;
+        const rawLabels = [
+          { y: yUpper, text: `+1.96 SD: ${fmtSigned(result.upperLoA, 2)}`, color: '#B91C1C' },
+          { y: yBias, text: `Bias: ${fmtSigned(result.bias, 2)}`, color: '#0F766E' },
+          { y: yLower, text: `-1.96 SD: ${fmtSigned(result.lowerLoA, 2)}`, color: '#B91C1C' }
+        ];
+        const placedY = resolveLabelPositions(rawLabels, margin.top + 10, margin.top + plotH - 8, 18);
+
+        rawLabels.forEach(function (item, idx) {
+          const ly = placedY[idx];
+          if (Math.abs(ly - item.y) > 2) {
+            baSvg.appendChild(
+              svgEl('line', {
+                x1: margin.left + plotW + 2,
+                y1: item.y,
+                x2: labelX - 2,
+                y2: ly - 3,
+                stroke: item.color,
+                'stroke-width': 0.8,
+                'stroke-opacity': 0.6
+              })
+            );
+          }
+          baSvg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: labelX,
+                y: ly + 4,
+                'font-family': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                'font-size': '11',
+                'font-weight': '700',
+                fill: item.color
+              },
+              item.text
+            )
+          );
+        });
+
+        /* Subtle synthetic watermark inside exported SVG when synthetic demo is active */
+        if (result.isSynthetic) {
+          baSvg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: margin.left + plotW - 6,
+                y: margin.top + 15,
+                'text-anchor': 'end',
+                'font-family': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                'font-size': '10',
+                'font-weight': '600',
+                fill: '#B45309'
+              },
+              'Synthetic demo data (not real)'
+            )
+          );
+        }
+
+        /* Interactive data points */
+        const ptsGroup = svgEl('g');
+        result.points.forEach(function (pt) {
+          const cx = xScale(pt.mean);
+          const cy = yScale(pt.diff);
+          let marker;
+          if (pt.outsideLoA) {
+            marker = svgEl('rect', {
+              x: cx - 5,
+              y: cy - 5,
+              width: 10,
+              height: 10,
+              transform: `rotate(45 ${cx} ${cy})`,
+              fill: '#B91C1C',
+              stroke: '#FFFFFF',
+              'stroke-width': 1.5,
+              class: 'svg-point',
+              tabindex: '0',
+              role: 'graphics-symbol',
+              'aria-label': `Pair ${pt.index}: mean ${fmt(pt.mean, 3)}, difference ${fmtSigned(pt.diff, 3)}, outside 95% LoA`
+            });
+          } else {
+            marker = svgEl('circle', {
+              cx: cx,
+              cy: cy,
+              r: 5,
+              fill: '#1D4ED8',
+              'fill-opacity': '0.88',
+              stroke: '#FFFFFF',
+              'stroke-width': 1.5,
+              class: 'svg-point',
+              tabindex: '0',
+              role: 'graphics-symbol',
+              'aria-label': `Pair ${pt.index}: mean ${fmt(pt.mean, 3)}, difference ${fmtSigned(pt.diff, 3)}, within 95% LoA`
+            });
+          }
+
+          const tipLines = [
+            `Pair #${pt.index}${pt.outsideLoA ? ' (Outside 95% LoA)' : ''}`,
+            `${result.methodAName}: ${fmt(pt.a, 3)}`,
+            `${result.methodBName}: ${fmt(pt.b, 3)}`,
+            `Mean: ${fmt(pt.mean, 3)}`,
+            `Diff (A - B): ${fmtSigned(pt.diff, 3)}`
+          ];
+
+          const openTip = function () {
+            showTooltip(baStage, baTooltip, baSvg, cx, cy, tipLines);
+          };
+          const closeTip = function () {
+            hideTooltip(baTooltip);
+          };
+
+          marker.addEventListener('mouseenter', openTip);
+          marker.addEventListener('mouseleave', closeTip);
+          marker.addEventListener('focus', openTip);
+          marker.addEventListener('blur', closeTip);
+          ptsGroup.appendChild(marker);
+        });
+        baSvg.appendChild(ptsGroup);
+      }
+
+      /* Render Identity Scatter Plot SVG (y = x) */
+      function renderIdentityScatterPlot(result) {
+        scatterSvg.innerHTML = '';
+
+        const W = 500;
+        const H = 430;
+        const plotSize = 330;
+        const margin = {
+          top: 28,
+          left: 78,
+          right: W - 78 - plotSize,
+          bottom: H - 28 - plotSize
+        };
+
+        const unitTag = result.unit ? ` (${result.unit})` : '';
+        scatterSvg.appendChild(svgEl('title', { id: 'scatter-svg-title' }, `Identity scatter plot of ${result.methodAName} vs ${result.methodBName}`));
+        scatterSvg.appendChild(
+          svgEl(
+            'desc',
+            { id: 'scatter-svg-desc' },
+            `Paired values plotted against the y equals x line of equality. Pearson r = ${fmt(result.pearsonR, 3)}, ICC(2,1) = ${fmt(result.icc21, 3)}.`
+          )
+        );
+
+        scatterSvg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: '#FFFFFF' }));
+
+        const allVals = [];
+        result.points.forEach(function (p) {
+          allVals.push(p.a, p.b);
+        });
+        const rawMin = Math.min.apply(null, allVals);
+        const rawMax = Math.max.apply(null, allVals);
+        const pad = rawMax === rawMin ? Math.max(1, Math.abs(rawMin) * 0.1) : (rawMax - rawMin) * 0.08;
+        const axis = niceTicks(rawMin - pad, rawMax + pad, 6);
+
+        const xScale = function (val) {
+          return margin.left + ((val - axis.min) / (axis.max - axis.min)) * plotSize;
+        };
+        const yScale = function (val) {
+          return margin.top + plotSize - ((val - axis.min) / (axis.max - axis.min)) * plotSize;
+        };
+
+        const gridGroup = svgEl('g', { stroke: '#E2E8F0', 'stroke-width': 1 });
+        axis.ticks.forEach(function (t) {
+          const x = xScale(t);
+          const y = yScale(t);
+          gridGroup.appendChild(svgEl('line', { x1: x, y1: margin.top, x2: x, y2: margin.top + plotSize }));
+          gridGroup.appendChild(svgEl('line', { x1: margin.left, y1: y, x2: margin.left + plotSize, y2: y }));
+        });
+        scatterSvg.appendChild(gridGroup);
+
+        /* 45-degree line of equality (y = x) */
+        scatterSvg.appendChild(
+          svgEl('line', {
+            x1: xScale(axis.min),
+            y1: yScale(axis.min),
+            x2: xScale(axis.max),
+            y2: yScale(axis.max),
+            stroke: '#64748B',
+            'stroke-width': 1.6,
+            'stroke-dasharray': '5 4'
+          })
+        );
+
+        /* Label y = x neatly near top-right of diagonal */
+        scatterSvg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: margin.left + plotSize - 8,
+              y: margin.top + 18,
+              'text-anchor': 'end',
+              'font-family': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+              'font-size': '11',
+              'font-weight': '600',
+              fill: '#475569'
+            },
+            'y = x (equality)'
+          )
+        );
+
+        /* Frame */
+        scatterSvg.appendChild(
+          svgEl('rect', {
+            x: margin.left,
+            y: margin.top,
+            width: plotSize,
+            height: plotSize,
+            fill: 'none',
+            stroke: '#CBD5E1',
+            'stroke-width': 1.2
+          })
+        );
+
+        const axisFont = {
+          'font-family': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          'font-size': '11',
+          fill: '#475569'
+        };
+        axis.ticks.forEach(function (t) {
+          const x = xScale(t);
+          const y = yScale(t);
+          scatterSvg.appendChild(svgEl('line', { x1: x, y1: margin.top + plotSize, x2: x, y2: margin.top + plotSize + 5, stroke: '#94A3B8' }));
+          scatterSvg.appendChild(svgEl('text', Object.assign({ x: x, y: margin.top + plotSize + 19, 'text-anchor': 'middle' }, axisFont), fmtTick(t)));
+
+          scatterSvg.appendChild(svgEl('line', { x1: margin.left - 5, y1: y, x2: margin.left, y2: y, stroke: '#94A3B8' }));
+          scatterSvg.appendChild(svgEl('text', Object.assign({ x: margin.left - 10, y: y + 4, 'text-anchor': 'end' }, axisFont), fmtTick(t)));
+        });
+
+        const titleFont = {
+          'font-family': 'ui-sans-serif, system-ui, -apple-system, sans-serif',
+          'font-size': '12',
+          'font-weight': '600',
+          fill: '#0F172A'
+        };
+        scatterSvg.appendChild(
+          svgEl('text', Object.assign({ x: margin.left + plotSize / 2, y: H - 16, 'text-anchor': 'middle' }, titleFont), `${result.methodAName}${unitTag}`)
+        );
+        scatterSvg.appendChild(
+          svgEl(
+            'text',
+            Object.assign(
+              {
+                x: 20,
+                y: margin.top + plotSize / 2,
+                'text-anchor': 'middle',
+                transform: `rotate(-90 20 ${margin.top + plotSize / 2})`
+              },
+              titleFont
+            ),
+            `${result.methodBName}${unitTag}`
+          )
+        );
+
+        const ptsGroup = svgEl('g');
+        result.points.forEach(function (pt) {
+          const cx = xScale(pt.a);
+          const cy = yScale(pt.b);
+          let marker;
+          if (pt.outsideLoA) {
+            marker = svgEl('rect', {
+              x: cx - 5,
+              y: cy - 5,
+              width: 10,
+              height: 10,
+              transform: `rotate(45 ${cx} ${cy})`,
+              fill: '#B91C1C',
+              stroke: '#FFFFFF',
+              'stroke-width': 1.5,
+              class: 'svg-point',
+              tabindex: '0',
+              role: 'graphics-symbol',
+              'aria-label': `Pair ${pt.index}: ${result.methodAName} ${fmt(pt.a, 3)}, ${result.methodBName} ${fmt(pt.b, 3)}, outside 95% LoA`
+            });
+          } else {
+            marker = svgEl('circle', {
+              cx: cx,
+              cy: cy,
+              r: 5,
+              fill: '#1D4ED8',
+              'fill-opacity': '0.88',
+              stroke: '#FFFFFF',
+              'stroke-width': 1.5,
+              class: 'svg-point',
+              tabindex: '0',
+              role: 'graphics-symbol',
+              'aria-label': `Pair ${pt.index}: ${result.methodAName} ${fmt(pt.a, 3)}, ${result.methodBName} ${fmt(pt.b, 3)}`
+            });
+          }
+
+          const tipLines = [
+            `Pair #${pt.index}`,
+            `${result.methodAName}: ${fmt(pt.a, 3)}`,
+            `${result.methodBName}: ${fmt(pt.b, 3)}`,
+            `Diff (A - B): ${fmtSigned(pt.diff, 3)}`
+          ];
+
+          const openTip = function () {
+            showTooltip(scatterStage, scatterTooltip, scatterSvg, cx, cy, tipLines);
+          };
+          const closeTip = function () {
+            hideTooltip(scatterTooltip);
+          };
+
+          marker.addEventListener('mouseenter', openTip);
+          marker.addEventListener('mouseleave', closeTip);
+          marker.addEventListener('focus', openTip);
+          marker.addEventListener('blur', closeTip);
+          ptsGroup.appendChild(marker);
+        });
+        scatterSvg.appendChild(ptsGroup);
+
+        scatterFootnote.textContent =
+          `Pearson r = ${fmt(result.pearsonR, 3)} vs ICC(2,1) absolute agreement = ${fmt(result.icc21, 3)}. ` +
+          'Points shifted systematically above or below the dashed y = x line can show near-perfect correlation while still disagreeing in absolute values.';
+      }
+
+      /* Render KPI cards */
+      function renderKpis(result) {
+        const u = result.unit;
+        const cards = [
+          {
+            label: 'Sample Size',
+            value: `n = ${result.n}`,
+            meta: `${result.outsideLoACount} outside LoA (${result.outsideLoAPercent.toFixed(1)}%)`,
+            cls: ''
+          },
+          {
+            label: 'Mean Bias (A - B)',
+            value: fmtWithUnit(result.bias, u, 3, true),
+            meta: `95% CI [${fmt(result.biasCI[0], 3)}, ${fmt(result.biasCI[1], 3)}]`,
+            cls: 'accent-teal'
+          },
+          {
+            label: '95% Limits of Agreement',
+            value: `${fmt(result.lowerLoA, 2)} to ${fmt(result.upperLoA, 2)}`,
+            meta: `Width: ${fmtWithUnit(result.loaWidth, u, 3)} (SD = ${fmt(result.sdDiff, 3)})`,
+            cls: 'accent-crimson'
+          },
+          {
+            label: 'Paired Bias Test',
+            value: `p = ${Engine.formatP(result.pValue)}`,
+            meta: `t(${result.df}) = ${fmt(result.tStat, 2)}, dz = ${fmt(result.cohensDz, 2)}`,
+            cls: 'accent-cobalt'
+          },
+          {
+            label: 'ICC(2,1) Agreement',
+            value: fmt(result.icc21, 3),
+            meta: `ICC(3,1) = ${fmt(result.icc31, 3)}, r = ${fmt(result.pearsonR, 3)}`,
+            cls: ''
+          },
+          {
+            label: 'Typical Error (SEM)',
+            value: fmtWithUnit(result.typicalError, u, 3),
+            meta: `MDC95 = ${fmtWithUnit(result.mdc95, u, 3)}`,
+            cls: ''
+          }
+        ];
+
+        kpiGrid.innerHTML = '';
+        cards.forEach(function (card) {
+          const el = document.createElement('div');
+          el.className = 'kpi-card';
+          const lbl = document.createElement('span');
+          lbl.className = 'kpi-label';
+          lbl.textContent = card.label;
+          const val = document.createElement('span');
+          val.className = `kpi-value ${card.cls}`.trim();
+          val.textContent = card.value;
+          const meta = document.createElement('span');
+          meta.className = 'kpi-meta';
+          meta.textContent = card.meta;
+          el.append(lbl, val, meta);
+          kpiGrid.appendChild(el);
+        });
+      }
+
+      /* Render Plain-English Interpretation Box */
+      function renderInterpretation(result) {
+        const u = result.unit;
+        const items = [];
+
+        /* 1. Systematic bias */
+        const ciContainsZero = result.biasCI[0] <= 0 && result.biasCI[1] >= 0;
+        const direction =
+          result.bias > 0
+            ? `${result.methodAName} reads higher than ${result.methodBName}`
+            : result.bias < 0
+              ? `${result.methodAName} reads lower than ${result.methodBName}`
+              : `${result.methodAName} and ${result.methodBName} have zero mean difference`;
+
+        if (result.pValue < 0.05) {
+          items.push({
+            tone: 'tone-crimson',
+            heading: 'Systematic bias detected: ',
+            body: `On average, ${direction} by ${fmtWithUnit(Math.abs(result.bias), u, 3)} ` +
+              `(mean difference = ${fmtWithUnit(result.bias, u, 3, true)}, 95% CI [${fmt(result.biasCI[0], 3)}, ${fmt(result.biasCI[1], 3)}]; ` +
+              `paired t(${result.df}) = ${fmt(result.tStat, 2)}, p = ${Engine.formatP(result.pValue)}, Hedges' gz = ${fmt(result.hedgesGz, 2)}). ` +
+              'Zero lies outside the 95% confidence interval, indicating a consistent directional offset.'
+          });
+        } else {
+          items.push({
+            tone: 'tone-teal',
+            heading: 'No statistically significant systematic bias: ',
+            body: `Mean bias is ${fmtWithUnit(result.bias, u, 3, true)} ` +
+              `(95% CI [${fmt(result.biasCI[0], 3)}, ${fmt(result.biasCI[1], 3)}]; ` +
+              `paired t(${result.df}) = ${fmt(result.tStat, 2)}, p = ${Engine.formatP(result.pValue)}). ` +
+              (ciContainsZero
+                ? 'Zero falls inside the 95% confidence interval, so no fixed offset is confirmed at alpha = 0.05.'
+                : 'Evaluate whether this small average offset matters practically in your measurement context.')
+          });
+        }
+
+        /* 2. Limits of Agreement spread */
+        items.push({
+          tone: '',
+          heading: '95% Limits of Agreement spread: ',
+          body: `Individual paired differences are expected to fall between ${fmtWithUnit(result.lowerLoA, u, 3)} and ${fmtWithUnit(result.upperLoA, u, 3)} ` +
+            `(total width = ${fmtWithUnit(result.loaWidth, u, 3)}; ${result.outsideLoACount} of ${result.n} observed pairs, or ${result.outsideLoAPercent.toFixed(1)}%, lie outside the limits). ` +
+            'Judge interchangeability by checking whether the outer 95% confidence bounds of both limits ' +
+            `(${fmt(result.lowerLoACI[0], 3)} to ${fmt(result.upperLoACI[1], 3)}) stay inside your pre-defined acceptable tolerance.`
+        });
+
+        /* 3. Proportional bias */
+        const pb = result.proportionalBias;
+        if (pb.significant) {
+          items.push({
+            tone: 'tone-amber',
+            heading: 'Proportional bias detected: ',
+            body: `Differences vary significantly with measurement magnitude ` +
+              `(OLS slope = ${fmtSigned(pb.slope, 4)}, R^2 = ${fmt(pb.rSquared, 3)}, t(${pb.df}) = ${fmt(pb.tStat, 2)}, p = ${Engine.formatP(pb.pValue)}). ` +
+              'Because disagreement is not constant across the measurement range, standard horizontal Limits of Agreement may understate error at one end of the scale; consider log-transformation or regression-based limits.'
+          });
+        } else {
+          items.push({
+            tone: 'tone-teal',
+            heading: 'No significant proportional bias: ',
+            body: `Regression of differences against pair means shows no statistically significant linear trend ` +
+              `(slope = ${fmtSigned(pb.slope, 4)}, R^2 = ${fmt(pb.rSquared, 3)}, p = ${Engine.formatP(pb.pValue)}), supporting constant-width Limits of Agreement across the observed range.`
+          });
+        }
+
+        /* 4. ICC reliability & measurement error */
+        let iccText;
+        if (result.icc21 === null || result.icc31 === null) {
+          iccText = 'Intraclass correlation could not be computed because between-subject variance is zero.';
+        } else {
+          const gap = Math.abs(result.icc31 - result.icc21);
+          const band =
+            result.icc21 >= 0.9
+              ? 'excellent'
+              : result.icc21 >= 0.75
+                ? 'good'
+                : result.icc21 >= 0.5
+                  ? 'moderate'
+                  : 'poor';
+          iccText =
+            `Absolute agreement ICC(2,1) is ${fmt(result.icc21, 3)} (${band}) compared with consistency ICC(3,1) = ${fmt(result.icc31, 3)}` +
+            (gap > 0.05
+              ? ', where the noticeable drop from ICC(3,1) to ICC(2,1) reflects the systematic offset between methods. '
+              : '. ') +
+            `Typical error (SEM) is ${fmtWithUnit(result.typicalError, u, 3)} and the 95% Minimal Detectable Change (MDC95) is ${fmtWithUnit(result.mdc95, u, 3)}. ` +
+            `Pearson r is ${fmt(result.pearsonR, 3)} (measures linear association only, not absolute agreement).`;
+        }
+        items.push({
+          tone: '',
+          heading: 'Reliability and measurement precision: ',
+          body: iccText
+        });
+
+        /* 5. Small sample warning */
+        if (result.smallSampleWarning) {
+          items.push({
+            tone: 'tone-amber',
+            heading: `Small-sample caution (n = ${result.n} < 15): `,
+            body: 'Confidence intervals around the 95% Limits of Agreement are wide at small sample sizes, and normality checks have low power. Treat these limits as preliminary until more paired observations are collected.'
+          });
+        }
+
+        /* 6. Distribution check */
+        if (
+          Math.abs(result.skewness) > 1.0 ||
+          (result.excessKurtosis !== null && Math.abs(result.excessKurtosis) > 2.0)
+        ) {
+          items.push({
+            tone: 'tone-amber',
+            heading: 'Distribution shape check: ',
+            body: `Differences show notable skewness (${fmt(result.skewness, 2)}) or excess kurtosis (${fmt(result.excessKurtosis, 2)}). ` +
+              'Parametric +/- 1.96 SD limits assume approximately normal differences; inspect for outliers or consider non-parametric percentile limits.'
+          });
+        }
+
+        interpretationList.innerHTML = '';
+        items.forEach(function (item) {
+          const li = document.createElement('li');
+          li.className = `interpretation-item ${item.tone}`.trim();
+          const strong = document.createElement('strong');
+          strong.textContent = item.heading;
+          li.append(strong, document.createTextNode(item.body));
+          interpretationList.appendChild(li);
+        });
+      }
+
+      /* Render Full Statistical Summary Table */
+      function renderSummaryTable(result) {
+        const u = result.unit;
+        const pb = result.proportionalBias;
+        const rows = [
+          ['Sample Size (n)', String(result.n), `df = ${result.df}`, result.smallSampleWarning ? 'Small sample caution (n < 15)' : 'Paired observations analysed'],
+          [`${result.methodAName} Mean (SD)`, fmtWithUnit(result.meanA, u, 4), `SD = ${fmtWithUnit(result.sdA, u, 4)}`, 'Descriptive summary of Method A'],
+          [`${result.methodBName} Mean (SD)`, fmtWithUnit(result.meanB, u, 4), `SD = ${fmtWithUnit(result.sdB, u, 4)}`, 'Descriptive summary of Method B'],
+          [
+            'Mean Bias (A - B)',
+            fmtWithUnit(result.bias, u, 4, true),
+            `95% CI [${fmt(result.biasCI[0], 4)}, ${fmt(result.biasCI[1], 4)}]`,
+            `SE = ${fmt(result.seBias, 4)}; t_crit = ${fmt(result.tCrit, 4)}`
+          ],
+          ['SD of Differences', fmtWithUnit(result.sdDiff, u, 4), 'Sample SD (n - 1)', 'Spread of paired differences'],
+          [
+            'Upper 95% LoA (+1.96 SD)',
+            fmtWithUnit(result.upperLoA, u, 4),
+            `95% CI [${fmt(result.upperLoACI[0], 4)}, ${fmt(result.upperLoACI[1], 4)}]`,
+            `Bland & Altman (1999) SE = ${fmt(result.seLoA, 4)}`
+          ],
+          [
+            'Lower 95% LoA (-1.96 SD)',
+            fmtWithUnit(result.lowerLoA, u, 4),
+            `95% CI [${fmt(result.lowerLoACI[0], 4)}, ${fmt(result.lowerLoACI[1], 4)}]`,
+            `Bland & Altman (1999) SE = ${fmt(result.seLoA, 4)}`
+          ],
+          ['LoA Total Width', fmtWithUnit(result.loaWidth, u, 4), 'Upper LoA minus Lower LoA', 'Span covering ~95% of differences'],
+          [
+            'Paired t-test',
+            `t = ${fmt(result.tStat, 4)}`,
+            `df = ${result.df}; p = ${Engine.formatP(result.pValue)}`,
+            'Two-tailed exact test of H0: bias = 0'
+          ],
+          ["Cohen's dz", fmt(result.cohensDz, 4), 'bias / sdDiff', 'Standardised paired mean difference'],
+          ["Hedges' gz", fmt(result.hedgesGz, 4), 'Small-sample adjusted dz', 'Unbiased paired effect size estimate'],
+          [
+            'Proportional Bias (OLS)',
+            `slope = ${fmtSigned(pb.slope, 4)}`,
+            `R^2 = ${fmt(pb.rSquared, 4)}; t(${pb.df}) = ${fmt(pb.tStat, 3)}; p = ${Engine.formatP(pb.pValue)}`,
+            pb.significant ? 'Significant trend across means (p < 0.05)' : 'No significant trend (p >= 0.05)'
+          ],
+          ['Typical Error (SEM)', fmtWithUnit(result.typicalError, u, 4), 'sdDiff / sqrt(2)', 'Within-subject measurement error'],
+          ['Minimal Detectable Change (MDC95)', fmtWithUnit(result.mdc95, u, 4), '1.96 * sdDiff', 'Smallest real individual change (95% confidence)'],
+          ['ICC(2,1) Absolute Agreement', fmt(result.icc21, 4), `MS_R = ${fmt(result.msR, 3)}; MS_C = ${fmt(result.msC, 3)}; MS_E = ${fmt(result.msE, 3)}`, 'Two-way random, single measures, absolute agreement'],
+          ['ICC(3,1) Consistency', fmt(result.icc31, 4), 'Ignores fixed additive offset', 'Two-way mixed, single measures, consistency'],
+          ['Pearson r', fmt(result.pearsonR, 4), 'Linear correlation coefficient', 'Measures linear association only, not agreement'],
+          ['Difference Skewness (G1)', fmt(result.skewness, 4), 'Adjusted Fisher-Pearson', '0 indicates symmetric differences'],
+          ['Difference Excess Kurtosis (G2)', fmt(result.excessKurtosis, 4), result.n < 4 ? 'Requires n >= 4' : 'Adjusted Fisher-Pearson', '0 indicates normal tail weight'],
+          ['Pairs Outside 95% LoA', `${result.outsideLoACount} / ${result.n}`, `${result.outsideLoAPercent.toFixed(1)}%`, 'Expected ~5% under normal differences']
+        ];
+
+        summaryTbody.innerHTML = '';
+        rows.forEach(function (row) {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.setAttribute('scope', 'row');
+          th.textContent = row[0];
+          const tdEst = document.createElement('td');
+          tdEst.className = 'num-cell';
+          tdEst.textContent = row[1];
+          const tdDetail = document.createElement('td');
+          tdDetail.className = 'mono';
+          tdDetail.textContent = row[2];
+          const tdNote = document.createElement('td');
+          tdNote.textContent = row[3];
+          tr.append(th, tdEst, tdDetail, tdNote);
+          summaryTbody.appendChild(tr);
+        });
+      }
+
+      /* Render Row-Level Paired Table */
+      function renderPairsTable(result) {
+        thMethodA.textContent = result.methodAName;
+        thMethodB.textContent = result.methodBName;
+        pairsTable.style.setProperty('--label-2', JSON.stringify(result.methodAName));
+        pairsTable.style.setProperty('--label-3', JSON.stringify(result.methodBName));
+
+        pairsTbody.innerHTML = '';
+        result.points.forEach(function (pt) {
+          const tr = document.createElement('tr');
+
+          const th = document.createElement('th');
+          th.setAttribute('scope', 'row');
+          th.className = 'mono';
+          th.textContent = `#${pt.index}`;
+
+          const tdA = document.createElement('td');
+          tdA.className = 'num-cell';
+          tdA.textContent = fmt(pt.a, 4);
+
+          const tdB = document.createElement('td');
+          tdB.className = 'num-cell';
+          tdB.textContent = fmt(pt.b, 4);
+
+          const tdMean = document.createElement('td');
+          tdMean.className = 'num-cell';
+          tdMean.textContent = fmt(pt.mean, 4);
+
+          const tdDiff = document.createElement('td');
+          tdDiff.className = 'num-cell';
+          tdDiff.textContent = fmtSigned(pt.diff, 4);
+
+          const tdStatus = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = pt.outsideLoA ? 'status-badge status-outside' : 'status-badge status-within';
+          badge.textContent = pt.outsideLoA ? 'Outside LoA' : 'Within LoA';
+          tdStatus.appendChild(badge);
+
+          tr.append(th, tdA, tdB, tdMean, tdDiff, tdStatus);
+          pairsTbody.appendChild(tr);
+        });
+      }
+
+      /* Master render update */
+      function renderResults(result) {
+        state.result = result;
+        emptyState.hidden = true;
+        resultsSection.hidden = false;
+        syntheticBanner.hidden = !result.isSynthetic;
+        localBanner.hidden = result.isSynthetic;
+
+        const pb = result.proportionalBias;
+        propInlineSummary.textContent = `OLS slope = ${fmtSigned(pb.slope, 4)}, R^2 = ${fmt(pb.rSquared, 3)}, p = ${Engine.formatP(pb.pValue)}`;
+
+        renderKpis(result);
+        renderBlandAltmanPlot(result);
+        renderIdentityScatterPlot(result);
+        renderInterpretation(result);
+        renderSummaryTable(result);
+        renderPairsTable(result);
+      }
+
+      /* Show validation error cleanly without triggering native popups */
+      function showInputError(message) {
+        pairsErrorText.textContent = message;
+        pairsTextarea.setCustomValidity(message);
+        pairsTextarea.classList.add('user-invalid-fallback');
+        syncAria(pairsTextarea, false);
+        pairsTextarea.focus();
+        announce(`Error: ${message}`, 100);
+      }
+
+      function clearInputError() {
+        pairsTextarea.setCustomValidity('');
+        pairsTextarea.classList.remove('user-invalid-fallback');
+        pairsErrorText.textContent = 'Please enter at least 3 paired numeric measurements before analysing.';
+        syncAria(pairsTextarea, false);
+      }
+
+      /* Analyse current textarea input */
+      function runAnalysisFromForm(options) {
+        const opts = options || {};
+        const rawText = pairsTextarea.value;
+
+        try {
+          const parsed = Engine.parsePairedText(rawText);
+          clearInputError();
+
+          let nameA = methodAInput.value.trim();
+          let nameB = methodBInput.value.trim();
+
+          if (parsed.headerDetected && opts.preferParsedHeaders) {
+            nameA = parsed.methodAName;
+            nameB = parsed.methodBName;
+            methodAInput.value = nameA;
+            methodBInput.value = nameB;
+          } else {
+            if (!nameA || (nameA === 'Method A' && parsed.headerDetected)) {
+              nameA = parsed.methodAName;
+              methodAInput.value = nameA;
+            }
+            if (!nameB || (nameB === 'Method B' && parsed.headerDetected)) {
+              nameB = parsed.methodBName;
+              methodBInput.value = nameB;
+            }
+          }
+
+          const result = Engine.analyseAgreement(parsed.pairs, {
+            methodAName: nameA || 'Method A',
+            methodBName: nameB || 'Method B',
+            unit: unitInput.value.trim(),
+            isSynthetic: Boolean(opts.isSynthetic)
+          });
+
+          state.isSynthetic = Boolean(opts.isSynthetic);
+          renderResults(result);
+          announce(
+            (result.isSynthetic ? 'Random synthetic demo generated and analysed: ' : 'Analysis complete: ') +
+              `${result.n} pairs, mean bias ${fmtSigned(result.bias, 3)}, 95% limits ${fmt(result.lowerLoA, 3)} to ${fmt(result.upperLoA, 3)}.`
+          );
+        } catch (err) {
+          showInputError(err && err.message ? err.message : 'Unable to parse paired numeric measurements.');
+        }
+      }
+
+      /* Event listeners */
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        runAnalysisFromForm({ isSynthetic: state.isSynthetic, preferParsedHeaders: false });
+      });
+
+      demoBtn.addEventListener('click', function () {
+        const synthetic = Engine.generateRandomSyntheticPairs(24);
+        const header = `${synthetic.methodAName}, ${synthetic.methodBName}`;
+        const body = synthetic.pairs.map(function (pair) {
+          return `${pair[0].toFixed(2)}, ${pair[1].toFixed(2)}`;
+        });
+
+        methodAInput.value = synthetic.methodAName;
+        methodBInput.value = synthetic.methodBName;
+        pairsTextarea.value = [header].concat(body).join('\n');
+        fileInput.value = '';
+        state.isSynthetic = true;
+        clearInputError();
+
+        const result = Engine.analyseAgreement(synthetic.pairs, {
+          methodAName: synthetic.methodAName,
+          methodBName: synthetic.methodBName,
+          unit: unitInput.value.trim(),
+          isSynthetic: true
+        });
+        renderResults(result);
+        announce('Generated random synthetic demonstration dataset of 24 pairs. Note that these are not real measurements.');
+      });
+
+      clearBtn.addEventListener('click', function () {
+        form.reset();
+        methodAInput.value = 'Method A';
+        methodBInput.value = 'Method B';
+        unitInput.value = '';
+        pairsTextarea.value = '';
+        fileInput.value = '';
+        togglePropLine.checked = false;
+        state.result = null;
+        state.isSynthetic = false;
+        state.showProportionalLine = false;
+        clearInputError();
+        resultsSection.hidden = true;
+        syntheticBanner.hidden = true;
+        localBanner.hidden = true;
+        emptyState.hidden = false;
+        announce('Workspace cleared. Ready for new paired measurements.');
+      });
+
+      fileInput.addEventListener('change', function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          pairsTextarea.value = String(reader.result || '');
+          state.isSynthetic = false;
+          runAnalysisFromForm({ isSynthetic: false, preferParsedHeaders: true });
+        };
+        reader.onerror = function () {
+          showInputError('Could not read the selected file. Please check file permissions and try again.');
+        };
+        reader.readAsText(file);
+      });
+
+      togglePropLine.addEventListener('change', function () {
+        state.showProportionalLine = togglePropLine.checked;
+        if (state.result) {
+          renderBlandAltmanPlot(state.result);
+        }
+      });
+
+      /* Live label / unit updates when results are already visible */
+      [methodAInput, methodBInput, unitInput].forEach(function (inputEl) {
+        inputEl.addEventListener('change', function () {
+          if (!state.result) return;
+          const updated = Engine.analyseAgreement(
+            state.result.points.map(function (p) { return [p.a, p.b]; }),
+            {
+              methodAName: methodAInput.value.trim() || 'Method A',
+              methodBName: methodBInput.value.trim() || 'Method B',
+              unit: unitInput.value.trim(),
+              isSynthetic: Boolean(state.result.isSynthetic)
+            }
+          );
+          renderResults(updated);
+        });
+      });
+
+      /* Export helpers */
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1500);
+      }
+
+      function buildStandaloneSvgString(svgNode) {
+        const clone = svgNode.cloneNode(true);
+        clone.setAttribute('xmlns', SVG_NS);
+        clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+        clone.setAttribute('width', String(svgNode.viewBox.baseVal.width));
+        clone.setAttribute('height', String(svgNode.viewBox.baseVal.height));
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+      }
+
+      exportSvgBtn.addEventListener('click', function () {
+        if (!state.result) return;
+        const svgStr = buildStandaloneSvgString(baSvg);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        triggerDownload(blob, 'bland-altman-plot.svg');
+        announce('Downloaded Bland-Altman plot as SVG.');
+      });
+
+      exportPngBtn.addEventListener('click', function () {
+        if (!state.result) return;
+        const svgStr = buildStandaloneSvgString(baSvg);
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        const scale = 2;
+        const width = baSvg.viewBox.baseVal.width;
+        const height = baSvg.viewBox.baseVal.height;
+
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          canvas.width = width * scale;
+          canvas.height = height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.scale(scale, scale);
+          ctx.drawImage(img, 0, 0, width, height);
+          URL.revokeObjectURL(url);
+
+          canvas.toBlob(function (pngBlob) {
+            if (pngBlob) {
+              triggerDownload(pngBlob, 'bland-altman-plot.png');
+              announce('Downloaded Bland-Altman plot as 2x DPI PNG.');
+            }
+          }, 'image/png');
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          announce('Could not render PNG image in this browser.');
+        };
+        img.src = url;
+      });
+
+      exportCsvBtn.addEventListener('click', function () {
+        if (!state.result) return;
+        const csvStr = Engine.toReportCSV(state.result);
+        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8' });
+        triggerDownload(blob, 'bland-altman-summary.csv');
+        announce('Downloaded statistical summary as CSV.');
+      });
+
+      exportJsonBtn.addEventListener('click', function () {
+        if (!state.result) return;
+        const jsonStr = Engine.toReportJSON(state.result);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        triggerDownload(blob, 'bland-altman-report.json');
+        announce('Downloaded full report as JSON.');
+      });
+    })();
+  </script>
+</body>
+</html>

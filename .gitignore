@@ -1,0 +1,10 @@
+.DS_Store
+*.csv
+*.tsv
+*.xlsx
+__pycache__/
+*.pyc
+.venv/
+.env
+.vscode/
+node_modules/
